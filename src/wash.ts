@@ -42,6 +42,41 @@ export function roundTrip(
   return { flagged: false, reason: "not a reversed pair inside the window" };
 }
 
+/**
+ * Smallest windowSec that would flag this ordered pair, or null if never
+ * (not reversed, same timestamp, bad names, etc.).
+ */
+export function minWindowForPair(
+  left: Trade,
+  right: Trade
+): { ok: false; reason: string } | { ok: true; windowSec: number } {
+  if (!/^[0-9]{1,20}$/.test(left.asset) || left.asset !== right.asset) {
+    return { ok: false, reason: "the asset ids differ or are not decimal" };
+  }
+  for (const name of [left.seller, left.buyer, right.seller, right.buyer]) {
+    if (!NAME.test(name)) return { ok: false, reason: `${name} is not an account` };
+  }
+  if (
+    !Number.isInteger(left.at) ||
+    !Number.isInteger(right.at) ||
+    left.at < 0 ||
+    right.at < 0
+  ) {
+    return { ok: false, reason: "times must be non-negative integers" };
+  }
+  if (left.seller === left.buyer || right.seller === right.buyer) {
+    return { ok: false, reason: "seller and buyer are the same" };
+  }
+  const reversed = left.seller === right.buyer && left.buyer === right.seller;
+  if (!reversed) return { ok: false, reason: "parties are not reversed" };
+  if (left.at === right.at) return { ok: false, reason: "equal timestamps never flag" };
+  const delta = Math.abs(left.at - right.at);
+  if (delta > 86_400) {
+    return { ok: false, reason: "delta exceeds max window 86400" };
+  }
+  return { ok: true, windowSec: delta };
+}
+
 export type FlaggedPair = {
   left: Trade;
   right: Trade;
