@@ -14,6 +14,8 @@ The course is [EDUCATION.md](EDUCATION.md).
 | alice→bob at 100, bob→alice at 140, window 60 | flagged |
 | same pair, window 30 | not flagged (`|Δt|` is 40) |
 | same direction | not flagged |
+| fixture list at window 60 | one pair (asset 1); far reverse on asset 3 stays out |
+| fixture list at window 120 | two pairs |
 | seller equals buyer, bad names, non-decimal asset, window above 86400 | `flagged: false` with a reason, no throw |
 
 Equal timestamps never flag (`left.at !== right.at`). A false flag means "not this pattern", not "the market is clean".
@@ -22,10 +24,11 @@ Equal timestamps never flag (`left.at !== right.at`). A false flag means "not th
 
 | Piece | Role |
 | --- | --- |
-| `src/wash.ts` | `roundTrip` on exactly two trades |
-| `src/wash.test.ts` | the window and the same-direction case |
+| `src/wash.ts` | `roundTrip`, `findRoundTrips` (≤64 trades), fixtures |
+| `src/wash.test.ts` | Window, same-direction, list scan |
 | `src/usecases.ts` | HTTP requests, built and not sent |
-| `src/Demo.tsx` | Offline page |
+| `src/Demo.tsx` | Adjustable window + fixture scan |
+| [docs/API-USAGE.md](docs/API-USAGE.md) | Optional sales sample is not pairing |
 
 ```bash
 npm test
