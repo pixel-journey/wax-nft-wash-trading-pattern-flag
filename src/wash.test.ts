@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoTrades, findRoundTrips, roundTrip } from "./wash";
+import { demoTrades, findRoundTrips, minWindowForPair, roundTrip } from "./wash";
 
 describe("roundTrip", () => {
   const left = { asset: "1", seller: "alice", buyer: "bob", at: 100 };
@@ -13,6 +13,15 @@ describe("roundTrip", () => {
   it("does not flag same direction", () => {
     const same = { asset: "1", seller: "alice", buyer: "bob", at: 120 };
     expect(roundTrip(left, same, 60).flagged).toBe(false);
+  });
+
+  it("minWindowForPair is |Δt| and is the boundary that flags", () => {
+    const m = minWindowForPair(left, right);
+    expect(m.ok).toBe(true);
+    if (!m.ok) return;
+    expect(m.windowSec).toBe(40);
+    expect(roundTrip(left, right, 40).flagged).toBe(true);
+    expect(roundTrip(left, right, 39).flagged).toBe(false);
   });
 });
 
