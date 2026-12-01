@@ -7,16 +7,90 @@ const NAME = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z1-5.]{1,12}$/;
 
 export type Trade = { asset: string; seller: string; buyer: string; at: number };
 
-export function roundTrip(left: Trade, right: Trade, windowSec: number): { flagged: boolean; reason: string } {
-  if (!/^[0-9]{1,20}$/.test(left.asset) || left.asset !== right.asset) return { flagged: false, reason: "the asset ids differ or are not decimal" };
+export type RoundTripResult = { flagged: boolean; reason: string };
+
+export function roundTrip(
+  left: Trade,
+  right: Trade,
+  windowSec: number
+): RoundTripResult {
+  if (!/^[0-9]{1,20}$/.test(left.asset) || left.asset !== right.asset) {
+    return { flagged: false, reason: "the asset ids differ or are not decimal" };
+  }
   for (const name of [left.seller, left.buyer, right.seller, right.buyer]) {
     if (!NAME.test(name)) return { flagged: false, reason: `${name} is not an account` };
   }
-  if (!Number.isInteger(windowSec) || windowSec < 0 || windowSec > 86_400) return { flagged: false, reason: "windowSec must be an integer from 0 to 86400" };
-  if (!Number.isInteger(left.at) || !Number.isInteger(right.at) || left.at < 0 || right.at < 0) return { flagged: false, reason: "times must be non-negative integers" };
-  if (left.seller === left.buyer) return { flagged: false, reason: "seller and buyer are the same" };
+  if (!Number.isInteger(windowSec) || windowSec < 0 || windowSec > 86_400) {
+    return { flagged: false, reason: "windowSec must be an integer from 0 to 86400" };
+  }
+  if (
+    !Number.isInteger(left.at) ||
+    !Number.isInteger(right.at) ||
+    left.at < 0 ||
+    right.at < 0
+  ) {
+    return { flagged: false, reason: "times must be non-negative integers" };
+  }
+  if (left.seller === left.buyer) {
+    return { flagged: false, reason: "seller and buyer are the same" };
+  }
   const reversed = left.seller === right.buyer && left.buyer === right.seller;
   const close = Math.abs(left.at - right.at) <= windowSec && left.at !== right.at;
-  if (reversed && close) return { flagged: true, reason: "same asset, reversed parties, inside the window" };
+  if (reversed && close) {
+    return { flagged: true, reason: "same asset, reversed parties, inside the window" };
+  }
   return { flagged: false, reason: "not a reversed pair inside the window" };
+}
+
+export type FlaggedPair = {
+  left: Trade;
+  right: Trade;
+  deltaSec: number;
+  reason: string;
+};
+
+/**
+ * Compare each ordered pair of distinct trades (by index).
+ * Caps at 64 trades to keep education demos bounded.
+ * Not a market-wide scan.
+ */
+export function findRoundTrips(
+  trades: readonly Trade[],
+  windowSec: number
+): { ok: false; reason: string } | { ok: true; pairs: FlaggedPair[] } {
+  if (!Array.isArray(trades)) return { ok: false, reason: "trades must be an array" };
+  if (trades.length > 64) return { ok: false, reason: "at most 64 trades in one pass" };
+  if (!Number.isInteger(windowSec) || windowSec < 0 || windowSec > 86_400) {
+    return { ok: false, reason: "windowSec must be an integer from 0 to 86400" };
+  }
+  const pairs: FlaggedPair[] = [];
+  for (let i = 0; i < trades.length; i++) {
+    for (let j = i + 1; j < trades.length; j++) {
+      const a = trades[i];
+      const b = trades[j];
+      const row = roundTrip(a, b, windowSec);
+      if (row.flagged) {
+        pairs.push({
+          left: a,
+          right: b,
+          deltaSec: Math.abs(a.at - b.at),
+          reason: row.reason,
+        });
+      }
+    }
+  }
+  pairs.sort((x, y) => x.deltaSec - y.deltaSec);
+  return { ok: true, pairs };
+}
+
+/** Fixture used in the README and Demo. */
+export function demoTrades(): Trade[] {
+  return [
+    { asset: "1", seller: "alice", buyer: "bob", at: 100 },
+    { asset: "1", seller: "bob", buyer: "alice", at: 140 },
+    { asset: "2", seller: "carol", buyer: "dave", at: 200 },
+    { asset: "2", seller: "carol", buyer: "erin", at: 210 },
+    { asset: "3", seller: "alice", buyer: "bob", at: 300 },
+    { asset: "3", seller: "bob", buyer: "alice", at: 400 },
+  ];
 }
