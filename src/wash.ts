@@ -118,6 +118,16 @@ export function findRoundTrips(
   return { ok: true, pairs };
 }
 
+/** How many reversed pairs flag inside the window. Not a market scan. */
+export function flaggedCount(
+  trades: readonly Trade[],
+  windowSec: number
+): { ok: false; reason: string } | { ok: true; count: number } {
+  const row = findRoundTrips(trades, windowSec);
+  if (!row.ok) return row;
+  return { ok: true, count: row.pairs.length };
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
