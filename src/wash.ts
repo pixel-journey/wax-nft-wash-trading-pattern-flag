@@ -128,6 +128,11 @@ export function flaggedCount(
   return { ok: true, count: row.pairs.length };
 }
 
+/** Distinct asset ids in the trade list (demo / education only). */
+export function uniqueAssetCount(trades: readonly Trade[]): number {
+  return new Set(trades.map((t) => t.asset)).size;
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
