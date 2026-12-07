@@ -158,6 +158,11 @@ export function tradeCount(trades: readonly Trade[]): number {
   return trades.length;
 }
 
+/** True when the trade list is empty. */
+export function isEmptyTrades(trades: readonly Trade[]): boolean {
+  return trades.length === 0;
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
