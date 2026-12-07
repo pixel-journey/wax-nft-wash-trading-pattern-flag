@@ -128,6 +128,16 @@ export function flaggedCount(
   return { ok: true, count: row.pairs.length };
 }
 
+/** True when no reversed pair flags inside the window. */
+export function isClean(
+  trades: readonly Trade[],
+  windowSec: number
+): { ok: false; reason: string } | { ok: true; clean: boolean } {
+  const row = flaggedCount(trades, windowSec);
+  if (!row.ok) return row;
+  return { ok: true, clean: row.count === 0 };
+}
+
 /** Distinct asset ids in the trade list (demo / education only). */
 export function uniqueAssetCount(trades: readonly Trade[]): number {
   return new Set(trades.map((t) => t.asset)).size;
