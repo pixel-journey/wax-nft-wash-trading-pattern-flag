@@ -163,6 +163,11 @@ export function isEmptyTrades(trades: readonly Trade[]): boolean {
   return trades.length === 0;
 }
 
+/** True when the trade list has exactly one row. */
+export function isSingleTrade(trades: readonly Trade[]): boolean {
+  return trades.length === 1;
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
