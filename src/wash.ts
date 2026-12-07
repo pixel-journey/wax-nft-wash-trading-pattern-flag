@@ -153,6 +153,11 @@ export function uniqueAssetCount(trades: readonly Trade[]): number {
   return new Set(trades.map((t) => t.asset)).size;
 }
 
+/** How many trades are in the list. */
+export function tradeCount(trades: readonly Trade[]): number {
+  return trades.length;
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
