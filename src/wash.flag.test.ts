@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { demoTrades, flaggedCount, minWindowForPair, roundTrip, uniqueAssetCount } from "./wash";
+import {
+  demoTrades,
+  flaggedCount,
+  isClean,
+  minWindowForPair,
+  roundTrip,
+  uniqueAssetCount,
+} from "./wash";
 
 describe("flaggedCount", () => {
   it("demo fixture has 1 pair inside 60s and 2 inside 120s", () => {
     // asset 1: delta 40; asset 3: delta 100; asset 2 is not reversed
     expect(flaggedCount(demoTrades(), 60)).toEqual({ ok: true, count: 1 });
+    expect(isClean(demoTrades(), 60)).toEqual({ ok: true, clean: false });
     expect(flaggedCount(demoTrades(), 120)).toEqual({ ok: true, count: 2 });
     expect(uniqueAssetCount(demoTrades())).toBe(3);
+    expect(isClean([{ asset: "9", seller: "alice", buyer: "bob", at: 1 }], 60)).toEqual({
+      ok: true,
+      clean: true,
+    });
   });
 });
 
