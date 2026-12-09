@@ -168,6 +168,11 @@ export function isSingleTrade(trades: readonly Trade[]): boolean {
   return trades.length === 1;
 }
 
+/** True when more than one distinct asset id appears. Not a market scan. */
+export function isMultiAsset(trades: readonly Trade[]): boolean {
+  return uniqueAssetCount(trades) > 1;
+}
+
 /** Fixture used in the README and Demo. */
 export function demoTrades(): Trade[] {
   return [
